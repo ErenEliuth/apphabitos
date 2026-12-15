@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Geist } from 'next/font/google';
 import PwaRegister from '@/components/PwaRegister';
 import '@/styles/globals.css';
@@ -8,6 +8,14 @@ const geist = Geist({
   variable: '--font-geist',
   display: 'swap',
 });
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: 'cover',
+};
 
 export const metadata: Metadata = {
   title: 'AppHabitos - Seguimiento de Hábitos',

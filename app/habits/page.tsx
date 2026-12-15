@@ -65,6 +65,7 @@ export default async function HabitsPage({
   }));
 
   return (
+    <>
     <main className="min-h-screen animate-rise pb-32 pt-8">
       <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink">Hábitos</h1>
       <p className="mb-6 mt-1 text-[15px] text-muted">Los que sigues cada semana, en un solo lugar.</p>
@@ -274,7 +275,8 @@ export default async function HabitsPage({
         )}
       </section>
 
-      <BottomNav />
     </main>
+      <BottomNav />
+    </>
   );
 }

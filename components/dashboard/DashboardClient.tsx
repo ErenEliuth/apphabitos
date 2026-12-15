@@ -87,6 +87,7 @@ export default function DashboardClient({
   }
 
   return (
+    <>
     <main className="min-h-screen animate-rise pb-32">
       <header className="flex items-start justify-between pt-8">
         <div>
@@ -240,6 +241,7 @@ export default function DashboardClient({
         )}
       </section>
 
+    </main>
       <FloatingCloud
         consejos={consejos.map((c) => ({
           ...c,
@@ -250,6 +252,6 @@ export default function DashboardClient({
         onMostrar={(id) => void persistirConsejo(id)}
         onUtil={(id) => void persistirConsejo(id, true)}
       />
-    </main>
+    </>
   );
 }

@@ -38,6 +38,7 @@ export default async function EstadisticasPage({
 
   const hoy = hoyEnZona(perfil?.zona_horaria ?? 'America/Bogota');
   const desde = sumarDias(hoy, esMes ? -29 : -6);
+  const calendarioDesde = sumarDias(hoy, -29);
 
   const [{ data: habitosRows }, { data: registrosRango }, { data: registrosTodo }, { data: tareasRango }] =
     await Promise.all([
@@ -47,10 +48,11 @@ export default async function EstadisticasPage({
         .eq('user_id', user.id)
         .eq('archivado', false)
         .order('creado_en', { ascending: true }),
+      // Una sola consulta de 30 dias; el subconjunto del periodo se filtra en memoria
       supabase
         .from('registros_habito')
         .select('habito_id, fecha, completado')
-        .gte('fecha', desde)
+        .gte('fecha', calendarioDesde)
         .lte('fecha', hoy)
         .limit(2000),
       supabase
@@ -81,7 +83,7 @@ export default async function EstadisticasPage({
     const frecuencia = normalizarFrecuencia(h.frecuencia);
     const esperados = diasEsperados(frecuencia, desde, hoy);
     const completados = (registrosRango ?? []).filter(
-      (r) => r.habito_id === h.id && r.completado,
+      (r) => r.habito_id === h.id && r.completado && r.fecha >= desde,
     ).length;
     const historial = completadasPorHabito.get(h.id) ?? new Set<string>();
     return {
@@ -104,19 +106,8 @@ export default async function EstadisticasPage({
   const tareasCompletadas = (tareasRango ?? []).filter((t) => t.completada).length;
 
   // Calendario ultimos 30 dias: dia con al menos un habito completado
-  // Para el mes, el rango ya cubre 30 dias; para la semana se amplian los 30 dias
-  const calendarioDesde = sumarDias(hoy, -29);
-  const { data: registros30 } =
-    esMes
-      ? { data: registrosRango }
-      : await supabase
-          .from('registros_habito')
-          .select('habito_id, fecha, completado')
-          .gte('fecha', calendarioDesde)
-          .lte('fecha', hoy)
-          .limit(2000);
   const dias30 = new Set(
-    (registros30 ?? [])
+    (registrosRango ?? [])
       .filter((r) => r.completado && idsPropios.has(r.habito_id))
       .map((r) => r.fecha),
   );
@@ -126,6 +117,7 @@ export default async function EstadisticasPage({
   });
 
   return (
+    <>
     <main className="min-h-screen animate-rise pb-32 pt-8">
       <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink">
         Estadísticas
@@ -277,7 +269,8 @@ export default async function EstadisticasPage({
         </p>
       </section>
 
-      <BottomNav />
     </main>
+      <BottomNav />
+    </>
   );
 }

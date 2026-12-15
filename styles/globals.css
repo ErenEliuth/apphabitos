@@ -17,10 +17,26 @@
     text-rendering: optimizeLegibility;
   }
 
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   body {
     background: var(--paper);
     color: var(--ink);
     font-family: var(--font-geist), system-ui, -apple-system, 'Segoe UI', sans-serif;
+    /* Elimina el zoom por doble toque y el retardo de tap */
+    touch-action: manipulation;
+    overscroll-behavior-y: none;
+  }
+
+  button,
+  a,
+  label,
+  input,
+  select {
+    touch-action: manipulation;
   }
 
   ::selection {

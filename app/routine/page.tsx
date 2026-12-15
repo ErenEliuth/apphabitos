@@ -105,6 +105,7 @@ export default async function RoutinePage({
     }));
 
   return (
+    <>
     <main className="min-h-screen animate-rise pb-32 pt-8">
       <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink">Rutina</h1>
       <p className="mb-6 mt-1 text-[15px] text-muted">
@@ -123,7 +124,8 @@ export default async function RoutinePage({
         mensajeError={error ? (MENSAJES_ERROR[error] ?? MENSAJES_ERROR.guardar) : undefined}
       />
 
-      <BottomNav />
     </main>
+      <BottomNav />
+    </>
   );
 }

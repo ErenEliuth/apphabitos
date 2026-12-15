@@ -34,6 +34,7 @@ export default function BottomNav() {
     <nav
       aria-label="Navegación principal"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 backdrop-blur"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <div className="mx-auto grid h-[72px] max-w-sm grid-cols-5 items-end px-2 pb-2">
         <NavItem item={items[0]} activo={esActivo(items[0].href)} />

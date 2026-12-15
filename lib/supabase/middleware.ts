@@ -35,7 +35,10 @@ export async function updateSession(request: NextRequest) {
   );
 
   // Importante: el resultado se descarta; lo valioso es el refresco de cookies.
-  await supabase.auth.getUser();
+  // getSession lee la cookie local y solo toca la red si el token expiro y hay
+  // refresh token: evita una llamada de autenticacion por cada navegacion.
+  // La validacion fuerte (getUser) la hacen las paginas/route handlers.
+  await supabase.auth.getSession();
 
   return supabaseResponse;
 }

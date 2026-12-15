@@ -37,24 +37,42 @@ export default async function DashboardPage({
   const hoy = hoyEnZona(zona);
   const weekday = parseFechaISO(hoy).getDay() as DiaSemana;
 
-  const { data: habitosRows } = await supabase
-    .from('habitos')
-    .select('*')
-    .eq('user_id', user.id)
-    .eq('archivado', false)
-    .order('creado_en', { ascending: true });
+  // Una sola ronda de consultas (RLS limita todo al usuario actual).
+  // registros de hoy no depende de los ids: la RLS de la tabla ya filtra por dueno.
+  const [
+    { data: habitosRows },
+    { data: tareas },
+    { data: bloquesTodos },
+    { data: consejosRows },
+    { data: historial },
+    { data: registros },
+  ] = await Promise.all([
+    supabase
+      .from('habitos')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('archivado', false)
+      .order('creado_en', { ascending: true }),
+    supabase.from('tareas').select('completada').eq('user_id', user.id).eq('fecha', hoy),
+    supabase
+      .from('bloques_ocupados')
+      .select('dia_semana, hora_inicio, hora_fin, tipo, etiqueta')
+      .eq('user_id', user.id),
+    supabase
+      .from('consejos')
+      .select('id, texto, categoria, disparador, fuente, libro, capitulo_dia, activo')
+      .eq('activo', true),
+    supabase
+      .from('consejos_usuario')
+      .select('consejo_id, ultima_vez_mostrado, util, ocultar')
+      .eq('user_id', user.id),
+    supabase.from('registros_habito').select('habito_id, completado').eq('fecha', hoy),
+  ]);
 
   const habitosHoy = (habitosRows ?? []).filter((h) =>
     esDiaEsperado(hoy, normalizarFrecuencia(h.frecuencia)),
   );
-
-  const { data: registros } = habitosHoy.length
-    ? await supabase
-        .from('registros_habito')
-        .select('habito_id, completado')
-        .in('habito_id', habitosHoy.map((h) => h.id))
-        .eq('fecha', hoy)
-    : { data: [] };
+  const bloques = (bloquesTodos ?? []).filter((b) => b.dia_semana === weekday);
 
   const completadosSet = new Set(
     (registros ?? []).filter((r) => r.completado).map((r) => r.habito_id),
@@ -72,22 +90,10 @@ export default async function DashboardPage({
     completado: completadosSet.has(h.id),
   }));
 
-  const { data: tareas } = await supabase
-    .from('tareas')
-    .select('completada')
-    .eq('user_id', user.id)
-    .eq('fecha', hoy);
-
   const tareasTotal = tareas?.length ?? 0;
   const tareasCompletadas = (tareas ?? []).filter((t) => t.completada).length;
 
   // Hueco libre de hoy segun bloques ocupados y margen configurado
-  const { data: bloques } = await supabase
-    .from('bloques_ocupados')
-    .select('hora_inicio, hora_fin, tipo, etiqueta')
-    .eq('user_id', user.id)
-    .eq('dia_semana', weekday);
-
   const preferencias = (perfil?.preferencias ?? {}) as Record<string, unknown>;
   const margen = typeof preferencias.margen_bloques === 'number' ? preferencias.margen_bloques : 10;
   const despertar = horaDecimal(perfil?.hora_despertar);
@@ -111,18 +117,7 @@ export default async function DashboardPage({
     }
   }
 
-  // Consejos: activos, no ocultos, no marcados utiles y no vistos en 14 dias
-  const [{ data: consejosRows }, { data: historial }] = await Promise.all([
-    supabase
-      .from('consejos')
-      .select('id, texto, categoria, disparador, fuente, libro, capitulo_dia, activo')
-      .eq('activo', true),
-    supabase
-      .from('consejos_usuario')
-      .select('consejo_id, ultima_vez_mostrado, util, ocultar')
-      .eq('user_id', user.id),
-  ]);
-
+  // Consejos ya consultados en la ronda paralela de arriba.
   const hace14Dias = new Date();
   hace14Dias.setDate(hace14Dias.getDate() - 14);
 
