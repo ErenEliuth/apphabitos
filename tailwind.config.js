@@ -29,6 +29,7 @@ module.exports = {
         'float-slow': 'float 6s ease-in-out infinite',
         rise: 'rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both',
         pop: 'pop 0.35s cubic-bezier(0.22, 1, 0.36, 1)',
+        navprogress: 'navprogress 1.1s ease-in-out infinite',
       },
       keyframes: {
         float: {
@@ -42,6 +43,10 @@ module.exports = {
         pop: {
           '0%': { transform: 'scale(0.6)' },
           '100%': { transform: 'scale(1)' },
+        },
+        navprogress: {
+          '0%': { transform: 'translateX(-120%)' },
+          '100%': { transform: 'translateX(340%)' },
         },
       },
     },
