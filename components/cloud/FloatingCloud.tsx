@@ -64,7 +64,7 @@ export const FloatingCloud = React.memo(({ consejos, usuarioId, onMostrar, onUti
   return (
     <div
       ref={cloudRef}
-      className="fixed bottom-6 left-1/2 z-50 w-[min(92vw,380px)] -translate-x-1/2 animate-float-slow rounded-2xl border border-line bg-white px-4 py-3 shadow-[0_12px_32px_rgba(23,26,30,0.12)] motion-reduce:animate-none"
+      className="fixed bottom-[calc(104px+env(safe-area-inset-bottom))] left-1/2 z-50 w-[min(92vw,380px)] -translate-x-1/2 animate-float-slow rounded-2xl border border-line bg-white px-4 py-3 shadow-[0_12px_32px_rgba(23,26,30,0.12)] motion-reduce:animate-none"
       role="status"
     >
       <div className="flex items-start gap-3">

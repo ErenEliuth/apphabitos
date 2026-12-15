@@ -20,9 +20,11 @@ export default async function DashboardPage({
 }) {
   const { error } = await searchParams;
   const supabase = await createServerSupabaseClient();
+  // Lectura local de la cookie (sin red): RLS valida el token en cada consulta
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
+  const user = session?.user;
   if (!user) {
     redirect('/onboarding');
   }

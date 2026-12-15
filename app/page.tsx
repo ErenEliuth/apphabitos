@@ -4,8 +4,8 @@ import { createServerSupabaseClient } from '@/lib/supabaseServer';
 export default async function Home() {
   const supabase = await createServerSupabaseClient();
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
 
-  redirect(user ? '/dashboard' : '/onboarding');
+  redirect(session ? '/dashboard' : '/onboarding');
 }
