@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+/.next/
+/dist/
+
+# Environment variables
+.env*
+!.env.example
+
+# Production
+*.pem
+*.key
+
+# Vercel
+.vercel/
+
+# Next.js next config
+.next/
+
+# Logs
+logs/
+
+# Obsidian brain temporary
+# (El brain es parte del repo, pero los archivos generados dinámicamente irán en .env)
+
+# Supabase config
+supabase/functions/*
+
+# TypeScript build info y archivos temporales
+*.tsbuildinfo
+/test.txt
+
+.agents/
