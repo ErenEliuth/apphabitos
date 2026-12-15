@@ -32,6 +32,7 @@ export interface HabitoFila {
   frecuencia: number[];
   momentoPreferido: string;
   prioridad: number;
+  horaPreferida: string | null;
 }
 
 export interface ProgramadaFila {
@@ -100,6 +101,7 @@ export default function RoutineClient({
             ? habito.momentoPreferido
             : 'mañana',
         prioridad: habito.prioridad,
+        horaPreferida: horaDecimal(habito.horaPreferida),
       };
       const propuesta = proponerHorario(datos, huecos, base);
       if (!propuesta) return [];

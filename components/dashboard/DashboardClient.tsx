@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LogOut, Settings } from 'lucide-react';
+import { Check, Clock, LogOut, Settings } from 'lucide-react';
 import { FloatingCloud } from '@/components/cloud/FloatingCloud';
 import { HabitCard } from '@/components/habits/HabitCard';
 import { supabase } from '@/lib/supabaseClient';
@@ -31,14 +31,20 @@ export interface ConsejoDisponible {
   activo: boolean;
 }
 
+export interface TareaHoy {
+  id: string;
+  titulo: string;
+  hora: string | null;
+  completada: boolean;
+}
+
 interface DashboardClientProps {
   usuarioId: string;
   nombre: string | null;
   zona: string;
   hoy: string;
   habitos: HabitoConEstado[];
-  tareasCompletadas: number;
-  tareasTotal: number;
+  tareasHoy: TareaHoy[];
   huecoLibre: { minutos: number; desde: string } | null;
   consejos: ConsejoDisponible[];
   diasSemana: { fecha: string; etiqueta: string; numero: number; esHoy: boolean }[];
@@ -50,8 +56,7 @@ export default function DashboardClient({
   nombre,
   hoy,
   habitos: habitosIniciales,
-  tareasCompletadas,
-  tareasTotal,
+  tareasHoy: tareasIniciales,
   huecoLibre,
   consejos,
   diasSemana,
@@ -73,6 +78,16 @@ export default function DashboardClient({
       : h;
   });
 
+  const [optimistasTareas, setOptimistasTareas] = useState<
+    Record<string, { valor: boolean; base: boolean }>
+  >({});
+  const tareasHoy = tareasIniciales.map((t) => {
+    const override = optimistasTareas[t.id];
+    return override && override.base === t.completada
+      ? { ...t, completada: override.valor }
+      : t;
+  });
+
   useEffect(() => {
     const t = setTimeout(() => setMontado(true), 60);
     return () => clearTimeout(t);
@@ -83,7 +98,8 @@ export default function DashboardClient({
   const primerNombre = nombre?.trim().split(/\s+/)[0] ?? null;
 
   const habitosCompletados = habitos.filter((h) => h.completado).length;
-  const totalHoy = habitos.length + tareasTotal;
+  const tareasCompletadas = tareasHoy.filter((t) => t.completada).length;
+  const totalHoy = habitos.length + tareasHoy.length;
   const hechosHoy = habitosCompletados + tareasCompletadas;
   const porcentaje = totalHoy > 0 ? Math.round((hechosHoy / totalHoy) * 100) : 0;
   const circunferencia = 2 * Math.PI * 52;
@@ -118,6 +134,39 @@ export default function DashboardClient({
       setOptimistas((prev) => {
         const copia = { ...prev };
         delete copia[habito.id];
+        return copia;
+      });
+      setErrorLocal('No pudimos guardar ese cambio. Inténtalo de nuevo.');
+    }
+  }
+
+  async function handleToggleTarea(e: React.FormEvent<HTMLFormElement>, tarea: TareaHoy) {
+    e.preventDefault();
+    setErrorLocal('');
+
+    const estadoPrevio = tarea.completada;
+    const nuevoEstado = !estadoPrevio;
+    setOptimistasTareas((prev) => ({
+      ...prev,
+      [tarea.id]: { valor: nuevoEstado, base: estadoPrevio },
+    }));
+
+    try {
+      const respuesta = await fetch('/api/tareas/toggle', {
+        method: 'POST',
+        body: new FormData(e.currentTarget),
+      });
+      if (!respuesta.ok && respuesta.status !== 303) {
+        throw new Error(`HTTP ${respuesta.status}`);
+      }
+      if (respuesta.url.includes('error=toggle')) {
+        throw new Error('El servidor rechazo el cambio');
+      }
+      router.refresh();
+    } catch {
+      setOptimistasTareas((prev) => {
+        const copia = { ...prev };
+        delete copia[tarea.id];
         return copia;
       });
       setErrorLocal('No pudimos guardar ese cambio. Inténtalo de nuevo.');
@@ -295,6 +344,58 @@ export default function DashboardClient({
           </div>
         )}
       </section>
+
+      {/* Tareas puntuales de hoy */}
+      {tareasHoy.length > 0 && (
+        <section className="mt-8 animate-rise [animation-delay:280ms]" aria-label="Tareas de hoy">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">Tareas de hoy</h2>
+            <p className="text-[13px] text-muted">
+              {tareasCompletadas} de {tareasHoy.length}
+            </p>
+          </div>
+          <div className="mt-2 divide-y divide-line">
+            {tareasHoy.map((tarea) => (
+              <form
+                key={tarea.id}
+                action="/api/tareas/toggle"
+                method="post"
+                onSubmit={(e) => handleToggleTarea(e, tarea)}
+                className="flex items-center gap-3 py-1"
+              >
+                <input type="hidden" name="id" value={tarea.id} />
+                <input type="hidden" name="completada" value={String(tarea.completada)} />
+                <input type="hidden" name="redirect_to" value="/dashboard" />
+                <button
+                  type="submit"
+                  aria-pressed={tarea.completada}
+                  aria-label={`${tarea.titulo}${tarea.completada ? ', completada' : ''}`}
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition active:scale-95 ${
+                    tarea.completada
+                      ? 'animate-pop border-primary bg-primary text-white'
+                      : 'border-line bg-white text-transparent hover:border-muted/50'
+                  }`}
+                >
+                  <Check size={16} strokeWidth={3} aria-hidden="true" />
+                </button>
+                <span className="min-w-0 flex-1">
+                  <span
+                    className={`block truncate text-[15px] font-medium ${
+                      tarea.completada ? 'text-muted' : 'text-ink'
+                    }`}
+                  >
+                    {tarea.titulo}
+                  </span>
+                  <span className="flex items-center gap-1 text-[13px] text-muted">
+                    <Clock size={12} aria-hidden="true" />
+                    {tarea.hora ? tarea.hora.slice(0, 5) : 'Sin hora'}
+                  </span>
+                </span>
+              </form>
+            ))}
+          </div>
+        </section>
+      )}
 
     </main>
       <FloatingCloud

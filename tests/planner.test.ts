@@ -76,6 +76,19 @@ describe('proponerHorario', () => {
     expect(propuesta).toMatchObject({ horaInicio: 5, horaFin: 6 });
   });
 
+  it('respeta la hora preferida cuando cabe en el hueco', () => {
+    const huecos: Hueco[] = [{ dia: 1, inicio: 6, fin: 12, duracionMin: 360 }];
+    const propuesta = proponerHorario({ ...habitoBase, horaPreferida: 8 }, huecos, lunes);
+    expect(propuesta).toMatchObject({ horaInicio: 8, horaFin: 9 });
+  });
+
+  it('con hora preferida fuera del hueco, propone el borde mas cercano dentro del hueco', () => {
+    const huecos: Hueco[] = [{ dia: 1, inicio: 18, fin: 20, duracionMin: 120 }];
+    const propuesta = proponerHorario({ ...habitoBase, horaPreferida: 8 }, huecos, lunes);
+    expect(propuesta).toMatchObject({ horaInicio: 18, horaFin: 19 });
+    expect(propuesta!.horaFin).toBeLessThanOrEqual(20);
+  });
+
   it('no muta el arreglo de huecos recibido', () => {
     const huecos: Hueco[] = [
       { dia: 1, inicio: 18, fin: 20, duracionMin: 120 },

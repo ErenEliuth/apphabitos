@@ -55,7 +55,12 @@ export default async function DashboardPage({
       .eq('user_id', user.id)
       .eq('archivado', false)
       .order('creado_en', { ascending: true }),
-    supabase.from('tareas').select('completada').eq('user_id', user.id).eq('fecha', hoy),
+    supabase
+      .from('tareas')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('fecha', hoy)
+      .order('hora', { ascending: true, nullsFirst: true }),
     supabase
       .from('bloques_ocupados')
       .select('dia_semana, hora_inicio, hora_fin, tipo, etiqueta')
@@ -92,8 +97,12 @@ export default async function DashboardPage({
     completado: completadosSet.has(h.id),
   }));
 
-  const tareasTotal = tareas?.length ?? 0;
-  const tareasCompletadas = (tareas ?? []).filter((t) => t.completada).length;
+  const tareasHoy = (tareas ?? []).map((t) => ({
+    id: t.id as string,
+    titulo: t.titulo as string,
+    hora: (t.hora as string | null) ?? null,
+    completada: Boolean(t.completada),
+  }));
 
   // Hueco libre de hoy segun bloques ocupados y margen configurado
   const preferencias = (perfil?.preferencias ?? {}) as Record<string, unknown>;
@@ -204,8 +213,7 @@ export default async function DashboardPage({
         zona={zona}
         hoy={hoy}
         habitos={habitos}
-        tareasCompletadas={tareasCompletadas}
-        tareasTotal={tareasTotal}
+        tareasHoy={tareasHoy}
         huecoLibre={huecoLibre}
         consejos={consejos}
         diasSemana={diasSemana}

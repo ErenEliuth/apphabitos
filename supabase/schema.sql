@@ -284,6 +284,7 @@ create table public.tareas (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   titulo text not null check (length(btrim(titulo)) between 1 and 200),
   fecha date not null default current_date,
+  hora time,
   completada boolean not null default false,
   creado_en timestamptz not null default now(),
   actualizado_en timestamptz not null default now()

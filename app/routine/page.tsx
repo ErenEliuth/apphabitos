@@ -91,6 +91,7 @@ export default async function RoutinePage({
     frecuencia: normalizarFrecuencia(h.frecuencia),
     momentoPreferido: (h.momento_preferido as string | null) ?? 'mañana',
     prioridad: h.prioridad ?? 3,
+    horaPreferida: (h.hora_preferida as string | null) ?? null,
   }));
 
   const programadas: ProgramadaFila[] = (rutinaRows ?? [])

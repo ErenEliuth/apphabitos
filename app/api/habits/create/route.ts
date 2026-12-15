@@ -70,6 +70,10 @@ export async function POST(request: NextRequest) {
   }
 
   const horaPreferida = d.hora_preferida ? d.hora_preferida.slice(0, 5) : null;
+  // La hora preferida manda sobre el momento generico del formulario
+  const horaNum = horaPreferida ? Number(horaPreferida.slice(0, 2)) : null;
+  const momentoFinal =
+    horaNum === null ? d.momento_preferido : horaNum < 12 ? 'mañana' : horaNum < 20 ? 'tarde' : 'noche';
 
   const filaBase = {
     user_id: user.id,
@@ -80,7 +84,7 @@ export async function POST(request: NextRequest) {
     meta_valor: d.meta_valor,
     meta_unidad: d.meta_unidad,
     frecuencia,
-    momento_preferido: d.momento_preferido,
+    momento_preferido: momentoFinal,
     prioridad: d.prioridad,
   };
 

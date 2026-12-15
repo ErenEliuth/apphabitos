@@ -43,6 +43,8 @@ interface DatosHabito {
   frecuencia: DiaSemana[]; // días en que se repite
   momentoPreferido: 'mañana' | 'tarde' | 'noche';
   prioridad: number; // 1-5, 5 es más alta
+  /** Hora preferida en decimal (0-23.99). Si existe, manda sobre el momento. */
+  horaPreferida?: number | null;
 }
 
 /** Propuesta de horario */
@@ -150,20 +152,25 @@ function proponerHorario(
       continue;
     }
 
-    // Momento preferido como cota inferior suave, siempre dentro del hueco
+    // Hora preferida exacta si cabe; si no, el borde mas cercano del hueco.
+    // Sin hora preferida, el momento del dia como cota inferior suave.
     let preferidoMin: Hora;
-    switch (habito.momentoPreferido) {
-      case 'mañana':
-        preferidoMin = 6;
-        break;
-      case 'tarde':
-        preferidoMin = 13;
-        break;
-      case 'noche':
-        preferidoMin = 19;
-        break;
-      default:
-        preferidoMin = hueco.inicio;
+    if (habito.horaPreferida !== null && habito.horaPreferida !== undefined) {
+      preferidoMin = habito.horaPreferida;
+    } else {
+      switch (habito.momentoPreferido) {
+        case 'mañana':
+          preferidoMin = 6;
+          break;
+        case 'tarde':
+          preferidoMin = 13;
+          break;
+        case 'noche':
+          preferidoMin = 19;
+          break;
+        default:
+          preferidoMin = hueco.inicio;
+      }
     }
 
     const horaInicio = Math.min(Math.max(hueco.inicio, preferidoMin), limiteInicio);
