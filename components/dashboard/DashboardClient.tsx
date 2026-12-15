@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { LogOut, Settings } from 'lucide-react';
 import { FloatingCloud } from '@/components/cloud/FloatingCloud';
 import { HabitCard } from '@/components/habits/HabitCard';
@@ -56,8 +57,21 @@ export default function DashboardClient({
   diasSemana,
   errorToggle,
 }: DashboardClientProps) {
-  const [habitos] = useState<HabitoConEstado[]>(habitosIniciales);
+  const router = useRouter();
+  // Overrides optimistas: valor local mientras el servidor aun muestra el anterior.
+  // Guardan el valor base del servidor; cuando el servidor confirma (prop cambia), expiran solos.
+  const [optimistas, setOptimistas] = useState<
+    Record<string, { valor: boolean; base: boolean }>
+  >({});
   const [montado, setMontado] = useState(false);
+  const [errorLocal, setErrorLocal] = useState('');
+
+  const habitos = habitosIniciales.map((h) => {
+    const override = optimistas[h.id];
+    return override && override.base === h.completado
+      ? { ...h, completado: override.valor }
+      : h;
+  });
 
   useEffect(() => {
     const t = setTimeout(() => setMontado(true), 60);
@@ -73,6 +87,42 @@ export default function DashboardClient({
   const hechosHoy = habitosCompletados + tareasCompletadas;
   const porcentaje = totalHoy > 0 ? Math.round((hechosHoy / totalHoy) * 100) : 0;
   const circunferencia = 2 * Math.PI * 52;
+
+  // Toggle optimista: marca al instante, guarda en el servidor y reconcilia con datos frescos.
+  // Si JavaScript no corre, el mismo formulario envia el POST nativo y recarga la pagina.
+  async function handleToggleSubmit(e: React.FormEvent<HTMLFormElement>, habito: HabitoConEstado) {
+    e.preventDefault();
+    setErrorLocal('');
+
+    const estadoPrevio = habito.completado;
+    const nuevoEstado = !estadoPrevio;
+    setOptimistas((prev) => ({
+      ...prev,
+      [habito.id]: { valor: nuevoEstado, base: estadoPrevio },
+    }));
+
+    try {
+      const respuesta = await fetch('/api/habits/toggle', {
+        method: 'POST',
+        body: new FormData(e.currentTarget),
+      });
+      if (!respuesta.ok && respuesta.status !== 303) {
+        throw new Error(`HTTP ${respuesta.status}`);
+      }
+      if (respuesta.url.includes('error=toggle')) {
+        throw new Error('El servidor rechazo el cambio');
+      }
+      // Refresca el RSC del servidor para que el anillo y los conteos queden sincronizados
+      router.refresh();
+    } catch {
+      setOptimistas((prev) => {
+        const copia = { ...prev };
+        delete copia[habito.id];
+        return copia;
+      });
+      setErrorLocal('No pudimos guardar ese cambio. Inténtalo de nuevo.');
+    }
+  }
 
   async function persistirConsejo(consejoId: string, util?: boolean) {
     await supabase.from('consejos_usuario').upsert(
@@ -183,12 +233,12 @@ export default function DashboardClient({
         </div>
       </section>
 
-      {errorToggle && (
+      {(errorToggle || errorLocal) && (
         <p
           className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
           role="alert"
         >
-          {errorToggle}
+          {errorToggle || errorLocal}
         </p>
       )}
 
@@ -211,7 +261,12 @@ export default function DashboardClient({
         ) : (
           <div className="mt-2 divide-y divide-line">
             {habitos.map((habito) => (
-              <form key={habito.id} action="/api/habits/toggle" method="post">
+              <form
+                key={habito.id}
+                action="/api/habits/toggle"
+                method="post"
+                onSubmit={(e) => handleToggleSubmit(e, habito)}
+              >
                 <input type="hidden" name="habito_id" value={habito.id} />
                 <input type="hidden" name="fecha" value={hoy} />
                 <input type="hidden" name="completado" value={String(habito.completado)} />
