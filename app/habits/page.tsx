@@ -8,6 +8,7 @@ import { HabitIcon, ICONOS_HABITO } from '@/components/ui/HabitIcon';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { hoyEnZona, normalizarFrecuencia } from '@/lib/stats';
 
+const ICONOS_FRECUENTES = ['target', 'dumbbell', 'book-open', 'footprints', 'droplets', 'sun', 'moon', 'trophy'];
 const DIAS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 const DIAS_NOMBRES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
@@ -167,8 +168,10 @@ export default async function HabitsPage({
               <div className="flex items-start justify-between gap-3">
                 <fieldset>
                   <legend className="text-[13px] font-medium text-muted">Ícono</legend>
-                  <div className="mt-1.5 flex flex-wrap gap-2">
-                    {Object.entries(ICONOS_HABITO).map(([clave, Icon]) => (
+                  <div className="mt-1.5 grid w-[204px] grid-cols-4 gap-2">
+                    {Object.entries(ICONOS_HABITO)
+                      .filter(([clave]) => ICONOS_FRECUENTES.includes(clave))
+                      .map(([clave, Icon]) => (
                       <label key={clave} className="cursor-pointer">
                         <input
                           type="radio"
@@ -248,24 +251,30 @@ export default async function HabitsPage({
                 <p className="mt-1 text-[12px] text-muted">Si quitas todos los días, se entiende diario.</p>
               </fieldset>
 
-              <div className="grid grid-cols-2 gap-3">
-                <Input
-                  id="meta_valor"
-                  name="meta_valor"
-                  label="Meta (opcional)"
-                  type="number"
-                  min={0}
-                  step="any"
-                  placeholder="Ej: 5000"
-                />
-                <Input
-                  id="meta_unidad"
-                  name="meta_unidad"
-                  label="Unidad de la meta"
-                  placeholder="Ej: pasos"
-                  maxLength={30}
-                />
-              </div>
+              <details className="rounded-xl border border-line bg-white">
+                <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between px-3 text-[14px] font-medium text-ink [&::-webkit-details-marker]:hidden">
+                  Agregar meta (opcional)
+                  <span aria-hidden="true" className="text-lg leading-none text-muted">+</span>
+                </summary>
+                <div className="grid grid-cols-2 gap-3 px-3 pb-3">
+                  <Input
+                    id="meta_valor"
+                    name="meta_valor"
+                    label="Valor de la meta"
+                    type="number"
+                    min={0}
+                    step="any"
+                    placeholder="Ej: 5000"
+                  />
+                  <Input
+                    id="meta_unidad"
+                    name="meta_unidad"
+                    label="Unidad"
+                    placeholder="Ej: pasos"
+                    maxLength={30}
+                  />
+                </div>
+              </details>
 
               <Button variant="primary" size="lg" type="submit" className="w-full">
                 Crear hábito

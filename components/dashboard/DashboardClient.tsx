@@ -188,16 +188,16 @@ export default function DashboardClient({
   return (
     <>
     <main className="min-h-screen animate-rise pb-32">
-      <header className="flex items-start justify-between pt-8">
-        <div>
-          <p className="text-[13px] capitalize text-muted">
+      <header className="flex items-start justify-between gap-3 pt-8">
+        <div className="min-w-0">
+          <p className="text-[13px] text-muted">
             {new Date(`${hoy}T12:00:00`).toLocaleDateString('es-ES', {
               weekday: 'long',
               day: 'numeric',
               month: 'long',
             })}
           </p>
-          <h1 className="mt-1 text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink">
+          <h1 className="mt-1 truncate text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink">
             {saludo}
             {primerNombre ? `, ${primerNombre}` : ''}
           </h1>
@@ -397,17 +397,21 @@ export default function DashboardClient({
         </section>
       )}
 
+      {/* Consejo del dia, en flujo al final (no tapa la lista ni la barra) */}
+      <section className="mt-8 animate-rise [animation-delay:340ms]" aria-label="Consejo para hoy">
+        <FloatingCloud
+          consejos={consejos.map((c) => ({
+            ...c,
+            libro: c.libro ?? undefined,
+            capitulo_dia: c.capitulo_dia ?? undefined,
+          }))}
+          usuarioId={usuarioId}
+          onMostrar={(id) => void persistirConsejo(id)}
+          onUtil={(id) => void persistirConsejo(id, true)}
+        />
+      </section>
+
     </main>
-      <FloatingCloud
-        consejos={consejos.map((c) => ({
-          ...c,
-          libro: c.libro ?? undefined,
-          capitulo_dia: c.capitulo_dia ?? undefined,
-        }))}
-        usuarioId={usuarioId}
-        onMostrar={(id) => void persistirConsejo(id)}
-        onUtil={(id) => void persistirConsejo(id, true)}
-      />
     </>
   );
 }

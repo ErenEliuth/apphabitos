@@ -4,6 +4,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     --paper: #ffffff;
     --ink: #171a1e;
     --muted: #6e7278;
@@ -84,7 +85,29 @@
   }
 }
 
+/* Intro de arranque: oculta por defecto; el script del layout la activa una
+   sola vez por sesion (html[data-splash="1"]) antes del primer pintado. */
+#splash-intro {
+  display: none;
+  animation: splashAutoHide 0.3s ease 1.7s forwards;
+}
+
+html[data-splash='1'] #splash-intro {
+  display: flex;
+}
+
+@keyframes splashAutoHide {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  #splash-intro {
+    display: none !important;
+  }
   *,
   *::before,
   *::after {

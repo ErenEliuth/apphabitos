@@ -236,17 +236,7 @@ export default function RoutineClient({
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <form action="/api/routine/programar" method="post">
-                    <input type="hidden" name="habito_id" value={habito.id} />
-                    <input type="hidden" name="fecha" value={propuesta.fecha} />
-                    <input type="hidden" name="hora_inicio" value={String(propuesta.horaInicio)} />
-                    <input type="hidden" name="accion" value="aceptar" />
-                    <Button variant="primary" size="sm" type="submit" className="gap-1.5">
-                      <Check size={15} aria-hidden="true" /> Aceptar
-                    </Button>
-                  </form>
-
+                <div className="space-y-2">
                   <form action="/api/routine/programar" method="post" className="flex items-center gap-2">
                     <input type="hidden" name="habito_id" value={habito.id} />
                     <input type="hidden" name="fecha" value={propuesta.fecha} />
@@ -258,22 +248,34 @@ export default function RoutineClient({
                       aria-label={`Nueva hora para ${habito.nombre}`}
                       defaultValue={etiquetaHora(propuesta.horaInicio)}
                       required
-                      className="h-10 rounded-lg border border-line bg-white px-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+                      className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-white px-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
                     />
-                    <Button variant="secondary" size="sm" type="submit" className="gap-1.5">
+                    <Button variant="secondary" size="sm" type="submit" className="shrink-0 gap-1.5">
                       <MoveRight size={15} aria-hidden="true" /> Mover
                     </Button>
                   </form>
 
-                  <form action="/api/routine/programar" method="post">
-                    <input type="hidden" name="habito_id" value={habito.id} />
-                    <input type="hidden" name="fecha" value={propuesta.fecha} />
-                    <input type="hidden" name="hora_inicio" value={String(propuesta.horaInicio)} />
-                    <input type="hidden" name="accion" value="rechazar" />
-                    <Button variant="secondary" size="sm" type="submit" className="gap-1.5">
-                      <X size={15} aria-hidden="true" /> Rechazar
-                    </Button>
-                  </form>
+                  <div className="grid grid-cols-2 gap-2">
+                    <form action="/api/routine/programar" method="post">
+                      <input type="hidden" name="habito_id" value={habito.id} />
+                      <input type="hidden" name="fecha" value={propuesta.fecha} />
+                      <input type="hidden" name="hora_inicio" value={String(propuesta.horaInicio)} />
+                      <input type="hidden" name="accion" value="aceptar" />
+                      <Button variant="primary" size="sm" type="submit" className="w-full gap-1.5">
+                        <Check size={15} aria-hidden="true" /> Aceptar
+                      </Button>
+                    </form>
+
+                    <form action="/api/routine/programar" method="post">
+                      <input type="hidden" name="habito_id" value={habito.id} />
+                      <input type="hidden" name="fecha" value={propuesta.fecha} />
+                      <input type="hidden" name="hora_inicio" value={String(propuesta.horaInicio)} />
+                      <input type="hidden" name="accion" value="rechazar" />
+                      <Button variant="secondary" size="sm" type="submit" className="w-full gap-1.5">
+                        <X size={15} aria-hidden="true" /> Rechazar
+                      </Button>
+                    </form>
+                  </div>
                 </div>
               </div>
             ))}

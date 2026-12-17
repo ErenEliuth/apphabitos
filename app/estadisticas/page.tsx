@@ -45,7 +45,7 @@ export default async function EstadisticasPage({
     await Promise.all([
       supabase
         .from('habitos')
-        .select('id, nombre, icono, frecuencia')
+        .select('id, nombre, icono, color, frecuencia')
         .eq('user_id', user.id)
         .eq('archivado', false)
         .order('creado_en', { ascending: true }),
@@ -91,6 +91,7 @@ export default async function EstadisticasPage({
       id: h.id,
       nombre: h.nombre,
       icono: h.icono ?? '📌',
+      color: (h.color as string | null) ?? '#10B981',
       esperados,
       completados,
       porcentaje: porcentaje(completados, esperados),
@@ -198,7 +199,10 @@ export default async function EstadisticasPage({
               <li key={f.id} className="py-3">
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="min-w-0 truncate text-[15px] font-medium text-ink">
-                    <span className="mr-2 inline-flex align-[-3px] text-muted">
+                    <span
+                      className="mr-2 inline-flex align-[-3px]"
+                      style={{ color: f.color }}
+                    >
                       <HabitIcon icono={f.icono} size={16} />
                     </span>
                     {f.nombre}

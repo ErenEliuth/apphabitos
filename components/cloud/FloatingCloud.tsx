@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Lightbulb } from 'lucide-react';
 
 interface Consejo {
@@ -26,7 +26,6 @@ export const FloatingCloud = React.memo(({ consejos, usuarioId, onMostrar, onUti
   const [utiles, setUtiles] = useState<Set<string>>(new Set());
   const [descartados, setDescartados] = useState<Set<string>>(new Set());
   const [tick, setTick] = useState(0);
-  const cloudRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!usuarioId || consejos.length === 0 || pausada) return;
@@ -45,16 +44,6 @@ export const FloatingCloud = React.memo(({ consejos, usuarioId, onMostrar, onUti
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [consejos, usuarioId, utiles, descartados, pausada, tick]);
 
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (cloudRef.current && !cloudRef.current.contains(event.target as Node)) {
-        setMostrar(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
   if (!mostrar || !consejoActual) {
     return null;
   }
@@ -63,8 +52,7 @@ export const FloatingCloud = React.memo(({ consejos, usuarioId, onMostrar, onUti
 
   return (
     <div
-      ref={cloudRef}
-      className="fixed bottom-[calc(104px+env(safe-area-inset-bottom))] left-1/2 z-50 w-[min(92vw,380px)] -translate-x-1/2 animate-float-slow rounded-2xl border border-line bg-white px-4 py-3 shadow-[0_12px_32px_rgba(23,26,30,0.12)] motion-reduce:animate-none"
+      className="rounded-2xl border border-line bg-accent/60 px-4 py-3"
       role="status"
     >
       <div className="flex items-start gap-3">
