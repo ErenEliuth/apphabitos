@@ -20,8 +20,11 @@ const MENSAJES_ERROR: Record<string, string> = {
 const MENSAJES_OK: Record<string, string> = {
   bloque: 'Bloque guardado. Las propuestas se recalculan con tus horarios reales.',
   programada: 'Programado en tu rutina.',
-  rechazada: 'Propuesta rechazada.',
-  cancelada: 'Sesión cancelada.',
+  rechazada: 'Propuesta rechazada. No volverá a aparecer para ese día.',
+  cancelada: 'Sesión cancelada. La propuesta no volverá a aparecer para ese día.',
+  eliminada: 'Sesión eliminada de tu rutina.',
+  bloque_quitado: 'Bloque eliminado.',
+  reprogramada: 'Hora actualizada en tu rutina.',
 };
 
 export default async function RoutinePage({
@@ -94,6 +97,14 @@ export default async function RoutinePage({
     horaPreferida: (h.hora_preferida as string | null) ?? null,
   }));
 
+  // Propuestas rechazadas o sesiones canceladas: se suprimen para ese habito y fecha
+  const rechazadas = (rutinaRows ?? [])
+    .filter((r) => r.estado === 'rechazada')
+    .map((r) => ({
+      habitoId: r.habito_id as string,
+      fecha: r.fecha as string,
+    }));
+
   const programadas: ProgramadaFila[] = (rutinaRows ?? [])
     .filter((r) => r.estado === 'aceptada' || r.estado === 'movida')
     .map((r) => ({
@@ -122,6 +133,7 @@ export default async function RoutinePage({
         bloques={bloques}
         habitos={habitos}
         programadas={programadas}
+        rechazadas={rechazadas}
         mensajeExito={ok ? MENSAJES_OK[ok] : undefined}
         mensajeError={error ? (MENSAJES_ERROR[error] ?? MENSAJES_ERROR.guardar) : undefined}
       />

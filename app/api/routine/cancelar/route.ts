@@ -21,9 +21,33 @@ export async function POST(request: NextRequest) {
     return NextResponse.redirect(`${origin}/routine?error=validacion#programadas`, 303);
   }
 
+  // Verificar que la sesion pertenece al usuario (a traves de su habito)
+  const { data: sesion } = await supabase
+    .from('rutina_programada')
+    .select('habito_id')
+    .eq('id', validacion.data.id)
+    .maybeSingle();
+
+  if (!sesion) {
+    return NextResponse.redirect(`${origin}/routine?error=validacion#programadas`, 303);
+  }
+
+  const { data: habito } = await supabase
+    .from('habitos')
+    .select('id')
+    .eq('id', sesion.habito_id)
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (!habito) {
+    return NextResponse.redirect(`${origin}/routine?error=habito#programadas`, 303);
+  }
+
+  // No se borra la fila: queda como 'rechazada' para que la propuesta
+  // automatica de ese habito y fecha no vuelva a aparecer.
   const { error } = await supabase
     .from('rutina_programada')
-    .delete()
+    .update({ estado: 'rechazada' })
     .eq('id', validacion.data.id);
 
   if (error) {

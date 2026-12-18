@@ -45,6 +45,11 @@ export interface ProgramadaFila {
   estado: string;
 }
 
+export interface RechazadaFila {
+  habitoId: string;
+  fecha: string;
+}
+
 interface RoutineClientProps {
   hoy: string;
   despertar: number | null;
@@ -53,6 +58,7 @@ interface RoutineClientProps {
   bloques: BloqueFila[];
   habitos: HabitoFila[];
   programadas: ProgramadaFila[];
+  rechazadas: RechazadaFila[];
   mensajeExito?: string;
   mensajeError?: string;
 }
@@ -67,6 +73,7 @@ export default function RoutineClient({
   bloques,
   habitos,
   programadas,
+  rechazadas,
   mensajeExito,
   mensajeError,
 }: RoutineClientProps) {
@@ -91,6 +98,9 @@ export default function RoutineClient({
       ),
     );
 
+    // Rechazadas/canceladas: ese habito ya no se propone para esa fecha
+    const clavesRechazadas = new Set(rechazadas.map((r) => `${r.habitoId}|${r.fecha}`));
+
     return habitos.flatMap((habito) => {
       const datos: DatosHabito = {
         nombre: habito.nombre,
@@ -107,12 +117,30 @@ export default function RoutineClient({
       if (!propuesta) return [];
       const clave = `${habito.id}|${propuesta.fecha}|${propuesta.horaInicio.toFixed(2)}`;
       if (clavesProgramadas.has(clave)) return [];
+      if (clavesRechazadas.has(`${habito.id}|${propuesta.fecha}`)) return [];
       return [{ habito, propuesta }];
     });
-  }, [bloques, habitos, despertar, dormir, margen, hoy, programadas]);
+  }, [bloques, habitos, despertar, dormir, margen, hoy, programadas, rechazadas]);
 
   const inputSelectClasses =
     'block h-12 w-full rounded-xl border border-line bg-white px-3 text-base text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25';
+
+  // Copia visual del mensaje dentro de cada seccion (oculta para lectores de
+  // pantalla): al redirigir a #bloques/#propuestas el aviso queda visible junto
+  // a la accion, no solo arriba de la pagina.
+  const feedbackEnSeccion = (mensaje?: string, esError?: boolean) =>
+    mensaje ? (
+      <p
+        aria-hidden="true"
+        className={`mb-3 rounded-xl border px-3 py-2 text-sm ${
+          esError
+            ? 'border-red-200 bg-red-50 text-red-700'
+            : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+        }`}
+      >
+        {mensaje}
+      </p>
+    ) : null;
 
   return (
     <div>
@@ -129,6 +157,8 @@ export default function RoutineClient({
 
       {/* Bloques ocupados */}
       <section id="bloques" className="card scroll-mt-6 animate-rise space-y-3 [animation-delay:80ms]" aria-label="Bloques ocupados">
+        {feedbackEnSeccion(mensajeError, true)}
+        {feedbackEnSeccion(mensajeExito)}
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">Estudio y trabajo</h2>
           <Link href="/perfil" className="shrink-0 text-[13px] font-medium text-muted underline">
@@ -207,6 +237,8 @@ export default function RoutineClient({
 
       {/* Propuestas */}
       <section id="propuestas" className="mt-10 scroll-mt-6 animate-rise [animation-delay:160ms]" aria-label="Propuestas de rutina">
+        {feedbackEnSeccion(mensajeError, true)}
+        {feedbackEnSeccion(mensajeExito)}
         <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">Propuestas para ti</h2>
 
         {propuestas.length === 0 ? (
@@ -285,22 +317,35 @@ export default function RoutineClient({
 
       {/* Programadas */}
       <section id="programadas" className="mt-10 scroll-mt-6 animate-rise [animation-delay:240ms]" aria-label="Rutina programada">
+        {feedbackEnSeccion(mensajeError, true)}
+        {feedbackEnSeccion(mensajeExito)}
         <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">Programado</h2>
         {programadas.length === 0 ? (
           <p className="mt-3 text-[15px] text-muted">Todavía no aceptaste ninguna propuesta.</p>
         ) : (
           <ul className="mt-2 divide-y divide-line">
             {programadas.map((p) => (
-              <li key={p.id} className="flex items-center gap-3 py-3">
-                <span className="min-w-0 flex-1">
+              <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+                <span className="min-w-0 flex-1 basis-40">
                   <span className="block truncate text-[15px] font-medium text-ink">{p.habitoNombre}</span>
                   <span className="block text-[13px] text-muted">
                     {p.fecha} · {p.horaInicio.slice(0, 5)}–{p.horaFin.slice(0, 5)}
                   </span>
                 </span>
-                <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[12px] font-semibold text-primary-dark">
-                  {p.estado}
-                </span>
+                <form action="/api/routine/reprogramar" method="post" className="flex items-center gap-1.5">
+                  <input type="hidden" name="id" value={p.id} />
+                  <input
+                    type="time"
+                    name="hora_nueva"
+                    aria-label={`Nueva hora para ${p.habitoNombre} el ${p.fecha}`}
+                    defaultValue={p.horaInicio.slice(0, 5)}
+                    required
+                    className="h-10 w-[104px] rounded-lg border border-line bg-white px-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+                  />
+                  <Button variant="secondary" size="sm" type="submit" className="shrink-0 gap-1.5">
+                    <MoveRight size={15} aria-hidden="true" /> Mover
+                  </Button>
+                </form>
                 <form action="/api/routine/cancelar" method="post">
                   <input type="hidden" name="id" value={p.id} />
                   <button
@@ -308,6 +353,15 @@ export default function RoutineClient({
                     className="min-h-[44px] shrink-0 text-[13px] font-medium text-muted underline transition hover:text-ink"
                   >
                     Cancelar
+                  </button>
+                </form>
+                <form action="/api/routine/eliminar" method="post">
+                  <input type="hidden" name="id" value={p.id} />
+                  <button
+                    type="submit"
+                    className="min-h-[44px] shrink-0 text-[13px] font-medium text-red-600 underline transition hover:text-red-800"
+                  >
+                    Eliminar
                   </button>
                 </form>
               </li>

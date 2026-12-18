@@ -32,5 +32,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.redirect(`${origin}/routine?error=guardar#bloques`, 303);
   }
 
-  return NextResponse.redirect(`${origin}/routine?ok=bloque#bloques`, 303);
+  return NextResponse.redirect(`${origin}/routine?ok=bloque_quitado#bloques`, 303);
 }
