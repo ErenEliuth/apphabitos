@@ -10,6 +10,7 @@ const esquema = z
     zona_horaria: z.string().min(1).max(60),
     frecuencia_nube: z.coerce.number().int().min(0).max(10),
     margen_bloques: z.coerce.number().int().min(0).max(60),
+    consejos_activados: z.coerce.boolean(),
   })
   .refine((d) => d.hora_despertar.slice(0, 5) < d.hora_dormir.slice(0, 5), {
     message: 'hora_despertar debe ser anterior a hora_dormir',
@@ -34,6 +35,7 @@ export async function POST(request: NextRequest) {
     zona_horaria: String(formData.get('zona_horaria') ?? ''),
     frecuencia_nube: String(formData.get('frecuencia_nube') ?? ''),
     margen_bloques: String(formData.get('margen_bloques') ?? ''),
+    consejos_activados: String(formData.get('consejos_activados') ?? ''),
   });
 
   if (!validacion.success) {

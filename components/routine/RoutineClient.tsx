@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Check, MoveRight, Plus, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -64,6 +64,7 @@ interface RoutineClientProps {
 }
 
 const DIAS_NOMBRES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const DIAS_CORTO = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 
 export default function RoutineClient({
   hoy,
@@ -98,7 +99,6 @@ export default function RoutineClient({
       ),
     );
 
-    // Rechazadas/canceladas: ese habito ya no se propone para esa fecha
     const clavesRechazadas = new Set(rechazadas.map((r) => `${r.habitoId}|${r.fecha}`));
 
     return habitos.flatMap((habito) => {
@@ -122,8 +122,19 @@ export default function RoutineClient({
     });
   }, [bloques, habitos, despertar, dormir, margen, hoy, programadas, rechazadas]);
 
+  const [diaSeleccionado, setDiaSeleccionado] = useState(
+    parseFechaISO(hoy).getDay() as DiaSemana,
+  );
+
   const inputSelectClasses =
     'block h-12 w-full rounded-xl border border-line bg-white px-3 text-base text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25';
+
+  const programadasDia = programadas.filter(
+    (p) => parseFechaISO(p.fecha).getDay() === diaSeleccionado,
+  );
+
+  const nombreDia = DIAS_NOMBRES[diaSeleccionado];
+  const esHoy = diaSeleccionado === parseFechaISO(hoy).getDay();
 
   // Copia visual del mensaje dentro de cada seccion (oculta para lectores de
   // pantalla): al redirigir a #bloques/#propuestas el aviso queda visible junto
@@ -155,31 +166,88 @@ export default function RoutineClient({
         </p>
       )}
 
-      {/* Bloques ocupados */}
-      <section id="bloques" className="card scroll-mt-6 animate-rise space-y-3 [animation-delay:80ms]" aria-label="Bloques ocupados">
+      <header className="mt-6 mb-2">
+        <h1 className="text-[20px] font-semibold leading-tight tracking-[-0.02em] text-ink">
+          Rutina
+        </h1>
+        <p className="mt-1 text-[14px] text-muted">
+          {nombreDia}{esHoy ? ' — hoy' : ''}. Tus hábitos en los huecos que sí tienes libres.
+        </p>
+      </header>
+
+      {/* Semana: navegacion de dias (el calendario como elemento central) */}
+      <section aria-label="Semana" className="mt-6 mb-6">
+        <div className="flex justify-center gap-1 px-2 overflow-x-auto scrollbar-hide">
+          {DIAS_CORTO.map((corto, i) => {
+            const esSeleccionado = i === diaSeleccionado;
+            const fechaDia = sumarDias(parseFechaISO(hoy), i - parseFechaISO(hoy).getDay());
+            return (
+              <button
+                key={corto}
+                type="button"
+                onClick={() => setDiaSeleccionado(i as DiaSemana)}
+                aria-pressed={esSeleccionado}
+                className={`flex flex-col items-center justify-center min-w-[56px] rounded-xl border px-3 py-2 text-[13px] transition ${
+                  esSeleccionado
+                    ? 'border-primary bg-accent/40 text-primary-dark font-semibold shadow-sm'
+                    : 'border-line text-muted hover:border-muted hover:bg-white'
+                }`}
+              >
+                <span className="text-[11px] font-medium uppercase tracking-wider">
+                  {corto}
+                </span>
+                <span
+                  className={`mt-0.5 text-[15px] font-semibold ${
+                    esSeleccionado ? 'text-primary-dark' : 'text-ink'
+                  }`}
+                >
+                  {fechaDia.getDate()}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Bloques ocupados del dia seleccionado */}
+      <section id="bloques" className="mb-8 scroll-mt-12" aria-label="Bloques ocupados">
         {feedbackEnSeccion(mensajeError, true)}
         {feedbackEnSeccion(mensajeExito)}
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">Estudio y trabajo</h2>
-          <Link href="/perfil" className="shrink-0 text-[13px] font-medium text-muted underline">
+        <div className="flex items-baseline justify-between gap-3 mb-3">
+          <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
+            Bloques de {nombreDia}
+          </h2>
+          <Link
+            href="/perfil"
+            className="shrink-0 text-[13px] font-medium text-muted underline"
+            aria-label="Ajustar horarios de sueño y despierto"
+          >
             Horarios de sueño
           </Link>
         </div>
 
         {bloques.length === 0 ? (
-          <p className="text-[15px] text-muted">
-            Sin bloques todavía: toda tu ventana diaria está libre para los hábitos.
-          </p>
+          <div className="rounded-xl border border-line bg-white p-5">
+            <p className="text-[15px] text-ink">
+              Sin bloques el {nombreDia.toLowerCase()}: todo tu día está libre para hábitos.
+            </p>
+          </div>
         ) : (
           <ul className="divide-y divide-line">
             {bloques.map((bloque) => (
-              <li key={bloque.id} className="flex items-center gap-3 py-2.5">
+              <li key={bloque.id} className="rounded-xl border border-line bg-white p-4 flex items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-accent/40 text-primary-dark"
+                >
+                  {bloque.tipo === 'trabajo' ? '💼' : '📚'}
+                </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-medium text-ink">
                     {bloque.etiqueta || (bloque.tipo === 'trabajo' ? 'Trabajo' : 'Estudio')}
                   </span>
                   <span className="block text-[13px] text-muted">
-                    {DIAS_NOMBRES[bloque.diaSemana]} · {bloque.horaInicio.slice(0, 5)}–{bloque.horaFin.slice(0, 5)}
+                    {bloque.horaInicio.slice(0, 5)}–{bloque.horaFin.slice(0, 5)}
                   </span>
                 </span>
                 <form action="/api/routine/bloques/delete" method="post">
@@ -197,13 +265,23 @@ export default function RoutineClient({
           </ul>
         )}
 
-        <form action="/api/routine/bloques" method="post" className="space-y-3 border-t border-line pt-4">
+        <form
+          action="/api/routine/bloques"
+          method="post"
+          className="mt-6 rounded-xl border border-line bg-white p-5 space-y-3"
+        >
+          <h3 className="text-[14px] font-semibold text-ink">Agregar bloque</h3>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <label htmlFor="dia_semana" className="text-[13px] font-medium text-muted">
                 Día
               </label>
-              <select id="dia_semana" name="dia_semana" className={inputSelectClasses} defaultValue={parseFechaISO(hoy).getDay()}>
+              <select
+                id="dia_semana"
+                name="dia_semana"
+                defaultValue={diaSeleccionado}
+                className={inputSelectClasses}
+              >
                 {DIAS_NOMBRES.map((nombre, i) => (
                   <option key={nombre} value={i}>
                     {nombre}
@@ -227,7 +305,13 @@ export default function RoutineClient({
             <Input id="hora_fin" name="hora_fin" label="Hasta" type="time" required />
           </div>
 
-          <Input id="etiqueta" name="etiqueta" label="Etiqueta (opcional)" placeholder="Ej: Universidad" maxLength={80} />
+          <Input
+            id="etiqueta"
+            name="etiqueta"
+            label="Etiqueta (opcional)"
+            placeholder="Ej: Universidad"
+            maxLength={80}
+          />
 
           <Button variant="primary" size="sm" type="submit" className="gap-1.5">
             <Plus size={15} aria-hidden="true" /> Agregar bloque
@@ -235,101 +319,122 @@ export default function RoutineClient({
         </form>
       </section>
 
-      {/* Propuestas */}
-      <section id="propuestas" className="mt-10 scroll-mt-6 animate-rise [animation-delay:160ms]" aria-label="Propuestas de rutina">
-        {feedbackEnSeccion(mensajeError, true)}
-        {feedbackEnSeccion(mensajeExito)}
-        <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">Propuestas para ti</h2>
+      {/* Propuestas de rutina para el dia seleccionado */}
+      <section id="propuestas" className="mb-8 scroll-mt-12" aria-label="Propuestas de rutina">
+        <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink mb-3">
+          Propuestas para el {nombreDia.toLowerCase()}
+        </h2>
 
         {propuestas.length === 0 ? (
-          <p className="mt-3 text-[15px] text-muted">
-            {habitos.length === 0
-              ? 'Crea un hábito primero y aquí verás dónde ubicarlo según tus huecos libres.'
-              : 'Ningún hábito cabe en tus huecos libres actuales. Prueba una versión más corta o menos frecuente, o libera un bloque.'}
-          </p>
+          <div className="rounded-xl border border-line bg-white p-5">
+            <p className="text-[15px] text-ink">
+              {habitos.length === 0
+                ? 'Crea un hábito primero y aquí verás dónde ubicarlo según tus huecos libres.'
+                : 'No hay propuestas para este día. Prueba otro día o ajusta tus bloques.'}
+            </p>
+          </div>
         ) : (
-          <div className="mt-3 space-y-3">
-            {propuestas.map(({ habito, propuesta }) => (
-              <div key={habito.id} className="card space-y-3">
-                <div className="flex items-center gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
-                    style={{ backgroundColor: `${habito.color}1A` }}
+          <div className="space-y-3">
+            {propuestas
+              .filter(
+                ({ propuesta }) =>
+                  parseFechaISO(propuesta.fecha).getDay() === diaSeleccionado,
+              )
+              .map(({ habito, propuesta }) => {
+                return (
+                  <div
+                    key={habito.id}
+                    className="rounded-xl border border-line bg-white p-4 shadow-sm"
                   >
-                    <HabitIcon icono={habito.icono} size={20} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-medium text-ink">{habito.nombre}</span>
-                    <span className="block text-[13px] text-muted">
-                      {propuesta.fecha} · {etiquetaHora(propuesta.horaInicio)}–{etiquetaHora(propuesta.horaFin)} ·{' '}
-                      {habito.duracionMin} min
-                    </span>
-                  </span>
-                </div>
+                    <div className="flex items-start gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-accent/40 text-primary-dark"
+                      >
+                        <HabitIcon icono={habito.icono} size={20} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-medium text-ink">
+                          {habito.nombre}
+                        </span>
+                        <span className="block text-[13px] text-muted">
+                          {etiquetaHora(propuesta.horaInicio)}–{etiquetaHora(
+                            propuesta.horaFin,
+                          )} · {habito.duracionMin} min
+                        </span>
+                      </span>
+                    </div>
 
-                <div className="space-y-2">
-                  <form action="/api/routine/programar" method="post" className="flex items-center gap-2">
-                    <input type="hidden" name="habito_id" value={habito.id} />
-                    <input type="hidden" name="fecha" value={propuesta.fecha} />
-                    <input type="hidden" name="hora_inicio" value={String(propuesta.horaInicio)} />
-                    <input type="hidden" name="accion" value="mover" />
-                    <input
-                      type="time"
-                      name="hora_nueva"
-                      aria-label={`Nueva hora para ${habito.nombre}`}
-                      defaultValue={etiquetaHora(propuesta.horaInicio)}
-                      required
-                      className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-white px-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
-                    />
-                    <Button variant="secondary" size="sm" type="submit" className="shrink-0 gap-1.5">
-                      <MoveRight size={15} aria-hidden="true" /> Mover
-                    </Button>
-                  </form>
+                    <div className="mt-4 space-y-2">
+                      <form
+                        action="/api/routine/programar"
+                        method="post"
+                        className="flex items-center gap-2"
+                      >
+                        <input type="hidden" name="habito_id" value={habito.id} />
+                        <input type="hidden" name="fecha" value={propuesta.fecha} />
+                        <input type="hidden" name="hora_inicio" value={String(propuesta.horaInicio)} />
+                        <input
+                          type="time"
+                          name="hora_nueva"
+                          aria-label={`Nueva hora para ${habito.nombre}`}
+                          defaultValue={etiquetaHora(propuesta.horaInicio)}
+                          required
+                          className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-white px-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+                        />
+                        <Button variant="secondary" size="sm" type="submit" className="shrink-0 gap-1.5">
+                          <MoveRight size={15} aria-hidden="true" /> Mover
+                        </Button>
+                      </form>
 
-                  <div className="grid grid-cols-2 gap-2">
-                    <form action="/api/routine/programar" method="post">
-                      <input type="hidden" name="habito_id" value={habito.id} />
-                      <input type="hidden" name="fecha" value={propuesta.fecha} />
-                      <input type="hidden" name="hora_inicio" value={String(propuesta.horaInicio)} />
-                      <input type="hidden" name="accion" value="aceptar" />
-                      <Button variant="primary" size="sm" type="submit" className="w-full gap-1.5">
-                        <Check size={15} aria-hidden="true" /> Aceptar
-                      </Button>
-                    </form>
+                      <div className="grid grid-cols-2 gap-2">
+                        <form action="/api/routine/programar" method="post">
+                          <input type="hidden" name="habito_id" value={habito.id} />
+                          <input type="hidden" name="fecha" value={propuesta.fecha} />
+                          <input type="hidden" name="hora_inicio" value={String(propuesta.horaInicio)} />
+                          <input type="hidden" name="accion" value="aceptar" />
+                          <Button variant="primary" size="sm" type="submit" className="w-full gap-1.5">
+                            <Check size={15} aria-hidden="true" /> Aceptar
+                          </Button>
+                        </form>
 
-                    <form action="/api/routine/programar" method="post">
-                      <input type="hidden" name="habito_id" value={habito.id} />
-                      <input type="hidden" name="fecha" value={propuesta.fecha} />
-                      <input type="hidden" name="hora_inicio" value={String(propuesta.horaInicio)} />
-                      <input type="hidden" name="accion" value="rechazar" />
-                      <Button variant="secondary" size="sm" type="submit" className="w-full gap-1.5">
-                        <X size={15} aria-hidden="true" /> Rechazar
-                      </Button>
-                    </form>
+                        <form action="/api/routine/programar" method="post">
+                          <input type="hidden" name="habito_id" value={habito.id} />
+                          <input type="hidden" name="fecha" value={propuesta.fecha} />
+                          <input type="hidden" name="hora_inicio" value={String(propuesta.horaInicio)} />
+                          <input type="hidden" name="accion" value="rechazar" />
+                          <Button variant="secondary" size="sm" type="submit" className="w-full gap-1.5">
+                            <X size={15} aria-hidden="true" /> Rechazar
+                          </Button>
+                        </form>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            ))}
+                );
+              })}
           </div>
         )}
       </section>
 
-      {/* Programadas */}
-      <section id="programadas" className="mt-10 scroll-mt-6 animate-rise [animation-delay:240ms]" aria-label="Rutina programada">
-        {feedbackEnSeccion(mensajeError, true)}
-        {feedbackEnSeccion(mensajeExito)}
-        <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">Programado</h2>
-        {programadas.length === 0 ? (
-          <p className="mt-3 text-[15px] text-muted">Todavía no aceptaste ninguna propuesta.</p>
+      {/* Programadas del dia seleccionado */}
+      <section id="programadas" className="scroll-mt-12" aria-label="Rutina programada">
+        <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink mb-3">
+          Programado el {nombreDia.toLowerCase()}
+        </h2>
+        {programadasDia.length === 0 ? (
+          <p className="text-[15px] text-muted">
+            Aún no hay sesiones programadas para este día.
+          </p>
         ) : (
-          <ul className="mt-2 divide-y divide-line">
-            {programadas.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+          <ul className="divide-y divide-line">
+            {programadasDia.map((p) => (
+              <li key={p.id} className="rounded-xl border border-line bg-white p-4 flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span className="min-w-0 flex-1 basis-40">
-                  <span className="block truncate text-[15px] font-medium text-ink">{p.habitoNombre}</span>
+                  <span className="block truncate text-[15px] font-medium text-ink">
+                    {p.habitoNombre}
+                  </span>
                   <span className="block text-[13px] text-muted">
-                    {p.fecha} · {p.horaInicio.slice(0, 5)}–{p.horaFin.slice(0, 5)}
+                    {p.horaInicio.slice(0, 5)}–{p.horaFin.slice(0, 5)}
                   </span>
                 </span>
                 <form action="/api/routine/reprogramar" method="post" className="flex items-center gap-1.5">
@@ -371,4 +476,10 @@ export default function RoutineClient({
       </section>
     </div>
   );
+}
+
+function sumarDias(fecha: string | Date, dias: number): Date {
+  const resultado = new Date(fecha);
+  resultado.setDate(resultado.getDate() + dias);
+  return resultado;
 }

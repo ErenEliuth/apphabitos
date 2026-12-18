@@ -44,6 +44,7 @@ export default async function PerfilPage({
   const preferencias = (perfil?.preferencias ?? {}) as Record<string, unknown>;
   const frecuenciaNube = typeof preferencias.frecuencia_nube === 'number' ? preferencias.frecuencia_nube : 3;
   const margenBloques = typeof preferencias.margen_bloques === 'number' ? preferencias.margen_bloques : 10;
+  const consejosActivados = preferencias.consejos_activados !== false;
 
   return (
     <main className="min-h-screen animate-rise pb-32 pt-8">
@@ -130,6 +131,19 @@ export default async function PerfilPage({
             min={0}
             max={60}
             defaultValue={margenBloques}
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="consejos_activados" className="text-[13px] font-medium text-muted">
+            Recibir consejos diarios
+          </label>
+          <input
+            id="consejos_activados"
+            name="consejos_activados"
+            type="checkbox"
+            defaultChecked={consejosActivados}
+            className="h-5 w-5 accent-primary"
           />
         </div>
 

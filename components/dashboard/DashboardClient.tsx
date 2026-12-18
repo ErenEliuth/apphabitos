@@ -47,6 +47,7 @@ interface DashboardClientProps {
   tareasHoy: TareaHoy[];
   huecoLibre: { minutos: number; desde: string } | null;
   consejos: ConsejoDisponible[];
+  consejosActivados?: boolean;
   diasSemana: { fecha: string; etiqueta: string; numero: number; esHoy: boolean }[];
   errorToggle?: string;
 }
@@ -59,6 +60,7 @@ export default function DashboardClient({
   tareasHoy: tareasIniciales,
   huecoLibre,
   consejos,
+  consejosActivados = true,
   diasSemana,
   errorToggle,
 }: DashboardClientProps) {
@@ -187,17 +189,17 @@ export default function DashboardClient({
 
   return (
     <>
-    <main className="min-h-screen animate-rise pb-32">
+    <main className="min-h-screen pb-32 animate-rise">
       <header className="flex items-start justify-between gap-3 pt-8">
         <div className="min-w-0">
-          <p className="text-[13px] text-muted">
+          <p className="text-[12px] text-muted tracking-tight">
             {new Date(`${hoy}T12:00:00`).toLocaleDateString('es-ES', {
               weekday: 'long',
               day: 'numeric',
               month: 'long',
             })}
           </p>
-          <h1 className="mt-1 truncate text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink">
+          <h1 className="mt-1 truncate text-[28px] font-semibold leading-tight tracking-[-0.03em] text-ink">
             {saludo}
             {primerNombre ? `, ${primerNombre}` : ''}
           </h1>
@@ -222,7 +224,7 @@ export default function DashboardClient({
       </header>
 
       {/* Semana actual */}
-      <div className="mt-5 flex animate-rise justify-between [animation-delay:60ms]" aria-label="Semana actual">
+      <div className="mt-7 flex justify-between" aria-label="Semana actual">
         {diasSemana.map((dia) => (
           <div
             key={dia.fecha}
@@ -239,10 +241,7 @@ export default function DashboardClient({
       </div>
 
       {/* Progreso del dia */}
-      <section
-        className="mt-7 flex animate-rise items-center gap-5 [animation-delay:120ms]"
-        aria-label={`Progreso de hoy: ${porcentaje} por ciento`}
-      >
+      <section className="mt-8 flex items-center gap-5" aria-label={`Progreso de hoy: ${porcentaje} por ciento`}>
         <div className="relative h-[118px] w-[118px] shrink-0">
           <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
             <circle cx="60" cy="60" r="52" fill="none" stroke="#E8E9E7" strokeWidth="10" />
@@ -260,24 +259,24 @@ export default function DashboardClient({
             />
           </svg>
           <div className="absolute inset-0 flex items-center justify-center">
-            <span className="text-[22px] font-semibold tracking-[-0.02em] text-ink">{porcentaje}%</span>
+            <span className="text-[25px] font-semibold tracking-[-0.02em] text-ink">{porcentaje}%</span>
           </div>
         </div>
         <div>
-          <p className="text-[13px] text-muted">Progreso de hoy</p>
-          <p className="mt-1 text-[15px] text-ink">
+          <p className="text-[12px] text-muted tracking-tight">Progreso de hoy</p>
+          <p className="mt-0.5 text-[15px] font-medium text-ink">
             <span className="font-semibold">
               {hechosHoy} de {totalHoy}
             </span>{' '}
             hábitos y tareas
           </p>
           {huecoLibre && (
-            <p className="mt-1 text-[13px] text-muted">
+            <p className="mt-1.5 text-[12px] text-muted">
               Hueco libre de {huecoLibre.minutos} min desde las {huecoLibre.desde}
             </p>
           )}
           {porcentaje >= 100 && totalHoy > 0 && (
-            <p className="mt-1 text-[13px] font-medium text-primary-dark">Día completo. Buen trabajo.</p>
+            <p className="mt-1.5 text-[12px] font-medium text-primary-dark">Día completo. Buen trabajo.</p>
           )}
         </div>
       </section>
@@ -291,24 +290,24 @@ export default function DashboardClient({
         </p>
       )}
 
-      {/* Habitos de hoy */}
-      <section className="mt-7 animate-rise [animation-delay:200ms]" aria-label="Hábitos de hoy">
+      {/* Habitos de hoy — el resumen de lo que toca hacer hoy */}
+      <section className="mt-9" aria-label="Hábitos de hoy">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">Hoy</h2>
+          <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-ink">Hoy</h2>
           <p className="text-[13px] text-muted">
             {habitos.length - habitosCompletados} por completar
           </p>
         </div>
 
         {habitos.length === 0 ? (
-          <div className="mt-4 rounded-2xl border border-line p-4">
+          <div className="mt-3 rounded-xl border border-line p-4">
             <p className="text-[15px] text-ink">Aún no hay hábitos para hoy.</p>
             <p className="mt-1 text-sm text-muted">
-              Crea tu primer hábito con el botón + y aparecerá aquí cada día que toque.
+              Crea tu primer hábito y aparecerá aquí cada día que toque.
             </p>
           </div>
         ) : (
-          <div className="mt-2 divide-y divide-line">
+          <div className="mt-3 divide-y divide-line">
             {habitos.map((habito) => (
               <form
                 key={habito.id}
@@ -328,16 +327,14 @@ export default function DashboardClient({
                   submit
                 />
                 {(habito.metaValor !== null && habito.metaUnidad) || habito.horaPreferida ? (
-                  <p className="pb-2 pl-[52px] text-[13px] text-muted">
-                    {[
-                      habito.metaValor !== null && habito.metaUnidad
-                        ? `Meta: ${habito.metaValor} ${habito.metaUnidad}`
-                        : null,
-                      habito.horaPreferida ? `Desde las ${habito.horaPreferida.slice(0, 5)}` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
+                  <div className="pb-2 pl-[56px] text-[13px] text-muted">
+                    {habito.metaValor !== null && habito.metaUnidad && (
+                      <span className="block">{habito.metaValor} {habito.metaUnidad}</span>
+                    )}
+                    {habito.horaPreferida && (
+                      <span className="block">Desde las {habito.horaPreferida.slice(0, 5)}</span>
+                    )}
+                  </div>
                 ) : null}
               </form>
             ))}
@@ -347,9 +344,9 @@ export default function DashboardClient({
 
       {/* Tareas puntuales de hoy */}
       {tareasHoy.length > 0 && (
-        <section className="mt-8 animate-rise [animation-delay:280ms]" aria-label="Tareas de hoy">
+        <section className="mt-9" aria-label="Tareas de hoy">
           <div className="flex items-baseline justify-between">
-            <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">Tareas de hoy</h2>
+            <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-ink">Tareas de hoy</h2>
             <p className="text-[13px] text-muted">
               {tareasCompletadas} de {tareasHoy.length}
             </p>
@@ -398,7 +395,7 @@ export default function DashboardClient({
       )}
 
       {/* Consejo del dia, en flujo al final (no tapa la lista ni la barra) */}
-      <section className="mt-8 animate-rise [animation-delay:340ms]" aria-label="Consejo para hoy">
+      <section className="mt-9" aria-label="Consejo para hoy">
         <FloatingCloud
           consejos={consejos.map((c) => ({
             ...c,
@@ -406,6 +403,7 @@ export default function DashboardClient({
             capitulo_dia: c.capitulo_dia ?? undefined,
           }))}
           usuarioId={usuarioId}
+          consejosActivados={consejosActivados}
           onMostrar={(id) => void persistirConsejo(id)}
           onUtil={(id) => void persistirConsejo(id, true)}
         />

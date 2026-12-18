@@ -15,11 +15,12 @@ interface Consejo {
 interface FloatingCloudProps {
   consejos: Consejo[];
   usuarioId?: string;
+  consejosActivados?: boolean;
   onMostrar?: (consejoId: string) => void;
   onUtil?: (consejoId: string) => void;
 }
 
-export const FloatingCloud = React.memo(({ consejos, usuarioId, onMostrar, onUtil }: FloatingCloudProps) => {
+export const FloatingCloud = React.memo(({ consejos, usuarioId, consejosActivados = true, onMostrar, onUtil }: FloatingCloudProps) => {
   const [consejoActual, setConsejoActual] = useState<Consejo | null>(null);
   const [mostrar, setMostrar] = useState(false);
   const [pausada, setPausada] = useState(false);
@@ -28,7 +29,7 @@ export const FloatingCloud = React.memo(({ consejos, usuarioId, onMostrar, onUti
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
-    if (!usuarioId || consejos.length === 0 || pausada) return;
+    if (!usuarioId || !consejosActivados || consejos.length === 0 || pausada) return;
 
     const candidatos = consejos.filter(
       (c) => c.activo && !utiles.has(c.id) && !descartados.has(c.id),
@@ -42,7 +43,7 @@ export const FloatingCloud = React.memo(({ consejos, usuarioId, onMostrar, onUti
     if (elegido) onMostrar?.(elegido.id);
     // onMostrar es estable en la practica (callback del padre); no se incluye para no re-disparar
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [consejos, usuarioId, utiles, descartados, pausada, tick]);
+  }, [consejos, usuarioId, consejosActivados, utiles, descartados, pausada, tick]);
 
   if (!mostrar || !consejoActual) {
     return null;

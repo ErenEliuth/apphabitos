@@ -106,6 +106,7 @@ export default async function DashboardPage({
 
   // Hueco libre de hoy segun bloques ocupados y margen configurado
   const preferencias = (perfil?.preferencias ?? {}) as Record<string, unknown>;
+  const consejosActivados = preferencias.consejos_activados !== false;
   const margen = typeof preferencias.margen_bloques === 'number' ? preferencias.margen_bloques : 10;
   const despertar = horaDecimal(perfil?.hora_despertar);
   const dormir = horaDecimal(perfil?.hora_dormir);
@@ -216,6 +217,7 @@ export default async function DashboardPage({
         tareasHoy={tareasHoy}
         huecoLibre={huecoLibre}
         consejos={consejos}
+        consejosActivados={consejosActivados}
         diasSemana={diasSemana}
         errorToggle={error === 'toggle' ? 'No pudimos guardar ese cambio. Inténtalo de nuevo.' : undefined}
       />
